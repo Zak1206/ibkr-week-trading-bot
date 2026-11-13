@@ -550,6 +550,26 @@ def test_execution_time_is_utc():
     check("14:30:48Z reste 14:30:48Z", got == datetime(2026, 10, 6, 14, 30, 48, tzinfo=timezone.utc), str(got))
 
 
+def test_live_fill_time_is_reception_time():
+    print("\n[16b] fill recu en direct: heure de reception UTC (Fill.time), pas l'heure du message (1 h trop tot)")
+    from datetime import datetime, timezone
+    from ibkr_execution import _fill_time_utc
+
+    real = datetime(2026, 11, 13, 15, 2, 14, tzinfo=timezone.utc)      # stop RKLB, 10:02 New York
+    wrong = datetime(2026, 11, 13, 14, 2, 14, tzinfo=timezone.utc)     # ce que donnait l'execution
+    ex = type("E", (), {"time": wrong})()
+    live = type("F", (), {"time": real, "execution": ex})()
+    check("fill en direct: 15:02:14Z", _fill_time_utc(live) == real, str(_fill_time_utc(live)))
+    # fill relu par reqExecutions: Fill.time = heure d'execution (avec fuseau, juste)
+    old = type("F", (), {"time": real, "execution": type("E", (), {"time": real})()})()
+    check("fill relu par reqExecutions: 15:02:14Z", _fill_time_utc(old) == real, str(_fill_time_utc(old)))
+    # Fill.time absent ou sans fuseau: repli sur l'heure d'execution
+    bare = type("F", (), {"time": None, "execution": type("E", (), {"time": real})()})()
+    check("sans Fill.time: heure d'execution", _fill_time_utc(bare) == real, str(_fill_time_utc(bare)))
+    naive = type("F", (), {"time": datetime(2026, 11, 13, 15, 2, 14), "execution": ex})()
+    check("Fill.time sans fuseau ignore", _fill_time_utc(naive) == wrong, str(_fill_time_utc(naive)))
+
+
 def test_ibkr_request_without_answer_times_out():
     print("\n[17] requete IBKR sans reponse (reset serveur IBKR, 23/10 04h30 UTC): delai, rapprochement saute")
     import time
@@ -748,6 +768,7 @@ def main_tests():
     test_sell_unconfirmed_cancel_keeps_brackets_off()
     test_midprice_unconfirmed_cancel_no_top_up()
     test_execution_time_is_utc()
+    test_live_fill_time_is_reception_time()
     test_ibkr_request_without_answer_times_out()
     test_reconcile_ignores_currency_positions()
     test_rejected_order_fails_fast()

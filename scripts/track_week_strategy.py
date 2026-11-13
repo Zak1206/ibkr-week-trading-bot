@@ -207,20 +207,43 @@ def paper_trades(journal, since):
                             ev.get("exit_price_source") or ev.get("source") or "?"))
         for c in ev.get("_corr", []):
             notes.append("correction du journal appliquee: %s | %s" % (lbl, c))
-        out.append({"ticker": tk, "exit_ts": ts, "entry_ts": max(prior) if prior else None,
+        # jour reel de la sortie: heure du fill IBKR quand la vente a ete constatee apres coup
+        # (synchro), sinon l'heure du journal
+        exit_day_ts = _ts_ny(ev.get("exit_fill_ts_utc")) if ev.get("exit_fill_ts_utc") else None
+        out.append({"ticker": tk, "exit_ts": ts, "exit_day_ts": exit_day_ts or ts,
+                    "entry_ts": max(prior) if prior else None,
                     "pnl_usd": pnl, "size": size, "ret": (pnl - fees) / size,
                     "reason": ev.get("exit_reason", ""), "void": void, "estimated": est,
                     "corrected": bool(ev.get("_corr"))})
     return sorted(out, key=lambda t: t["exit_ts"]), notes, buys
 
 
+def _ny_day(x):
+    t = pd.Timestamp(x)
+    return (t.tz_convert(NY) if t.tzinfo is not None else t).date()
+
+
 def same_entry(a_ts, b_ts):
-    """Tolerance du controle paper / backtest, dans les deux sens: entree a +-1 jour."""
-    return abs((pd.Timestamp(a_ts).normalize() - pd.Timestamp(b_ts).normalize()).days) <= 1
+    """Controle paper / backtest, dans les deux sens: entree le meme jour de bourse (New York).
+    Depuis la parite du 22/10, le bot achete a la meme barre que le backtest (barre de 15h30: les
+    deux entrent le lendemain a l'ouverture). L'ancienne tolerance de +-1 jour confondait deux
+    trades differents: SOFI backtest 28/10 -> 04/11 (+3,10 %), SOFI paper 29/10 -> 05/11 (-10,11 %)."""
+    return _ny_day(a_ts) == _ny_day(b_ts)
+
+
+def same_exit(paper, bt):
+    """Meme entree ET meme sortie: jour de sortie identique et rendement a moins de 1 point
+    (le glissement d'un fill IBKR sur un stop reste sous 0,5 point). Trade backtest encore ouvert
+    (END) contre trade paper clos: sortie differente."""
+    if bt.get("reason") == "END":
+        return False
+    if _ny_day(paper["exit_day_ts"]) != _ny_day(bt["exit_ts"]):
+        return False
+    return abs(paper["ret"] - bt["net"] / bt["cost"]) < 0.01
 
 
 def missing_in_paper(bt, buys):
-    """Trades du backtest sans achat paper (fill BUY) du meme ticker a +-1 jour. Les fills BUY
+    """Trades du backtest sans achat paper (fill BUY) du meme ticker le meme jour. Les fills BUY
     couvrent aussi une position paper encore ouverte (trade backtest "END")."""
     return [b for b in bt if not any(same_entry(b["entry_ts"], e) for e in buys.get(b["ticker"], []))]
 
@@ -381,20 +404,30 @@ def main():
               % (eb_days, n_win(sig_all) - n_win(sig), n_win(sig_all), ", ".join(in_win) or "aucun"))
         for w in earnings_coverage(earn, end_date):
             print("  ATTENTION %s" % w)
-    matched = 0
+    matched = same_out = 0
     for t in paper:
         hit = [b for b in bt if b["ticker"] == t["ticker"] and t["entry_ts"] is not None
                and same_entry(b["entry_ts"], t["entry_ts"])]
         matched += bool(hit)
+        if not hit:
+            status = "ABSENT DU BACKTEST (verifier l'execution)"
+        elif same_exit(t, hit[0]):
+            same_out += 1
+            status = "= backtest"
+        else:
+            b = hit[0]
+            status = "SORTIE DIFFERENTE: backtest %s %+.2f%% %s (verifier l'execution)" % (
+                pd.Timestamp(b["exit_ts"]).strftime("%m-%d %H:%M"), 100 * b["net"] / b["cost"],
+                b["reason"] + (" (en cours)" if b["reason"] == "END" else ""))
         flags = "".join(s for s, ok in ((" [VOID]", t["void"]), (" [prix de sortie estime]", t["estimated"]),
                                         (" [corrige]", t["corrected"])) if ok)
         print("  %-5s entree %s  sortie %s  %+6.2f%%  %-18s %s%s"
               % (t["ticker"], t["entry_ts"].strftime("%m-%d %H:%M") if t["entry_ts"] is not None else "?",
-                 t["exit_ts"].strftime("%m-%d %H:%M"), 100 * t["ret"], t["reason"],
-                 "= backtest" if hit else "ABSENT DU BACKTEST (verifier l'execution)", flags))
+                 t["exit_ts"].strftime("%m-%d %H:%M"), 100 * t["ret"], t["reason"], status, flags))
     if n:
-        print("Trades paper retrouves dans le backtest: %d/%d" % (matched, n))
-    # Sens inverse (section 6): trade du backtest sans entree paper, meme tolerance
+        print("Trades paper retrouves dans le backtest (meme jour d'entree): %d/%d, dont meme sortie: %d"
+              % (matched, n, same_out))
+    # Sens inverse (section 6): trade du backtest sans entree paper le meme jour
     missing = missing_in_paper(bt, buys)
     for b in missing:
         print("  %-5s entree %s  sortie %s  %+6.2f%%  %-18s ABSENT DU PAPER (verifier l'execution)"

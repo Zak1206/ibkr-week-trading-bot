@@ -1100,7 +1100,7 @@ class IBKRSession:
             sh = float(getattr(ex, "shares", 0) or 0)
             if px <= 0 or sh <= 0:
                 continue
-            rows.append((sh, px, _execution_time_utc(ex)))
+            rows.append((sh, px, _fill_time_utc(fill)))
 
         if not rows:
             for trade in list(self.ib.trades()):
@@ -1116,7 +1116,7 @@ class IBKRSession:
                     continue
                 t_utc: Optional[datetime] = None
                 for f in trade.fills or []:
-                    t_utc = _execution_time_utc(f.execution)
+                    t_utc = _fill_time_utc(f)
                     if t_utc is not None:
                         break
                 rows.append((filled, avg, t_utc))
@@ -1360,7 +1360,7 @@ class IBKRSession:
                 px = float(getattr(ex, "price", 0) or 0)
                 if px <= 0:
                     continue
-                t = _execution_time_utc(ex)
+                t = _fill_time_utc(fill)
                 # Horodatage illisible + fenetre since_utc active -> on ne peut
                 # pas garantir que ce fill est bien apres l'entree; on l'exclut
                 # par prudence plutot que de risquer un fill d'un trade plus ancien.
@@ -2332,6 +2332,20 @@ def _parse_utc_iso_z(value: str) -> Optional[datetime]:
         return dt.astimezone(timezone.utc)
     except ValueError:
         return None
+
+
+def _fill_time_utc(fill) -> Optional[datetime]:
+    """
+    Heure d'un fill en UTC. Fill recu en direct: ib_insync le date a sa reception (Fill.time, UTC).
+    L'heure d'execution du message en direct, elle, se retrouvait 1 h trop tot l'hiver (stop RKLB
+    du 13/11: 14:02:14Z au lieu de 15:02:14Z, soit 10:02 a New York), sans doute une heure sans
+    fuseau lue comme l'heure du conteneur (Europe/Paris). Fill relu par reqExecutions: Fill.time
+    est l'heure d'execution, avec fuseau (« 20261113 10:02:14 US/Eastern »), juste.
+    """
+    t = getattr(fill, "time", None)
+    if isinstance(t, datetime) and t.tzinfo is not None:
+        return t.astimezone(timezone.utc)
+    return _execution_time_utc(getattr(fill, "execution", None))
 
 
 def _execution_time_utc(execution) -> Optional[datetime]:

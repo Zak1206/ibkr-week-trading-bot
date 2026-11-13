@@ -121,23 +121,52 @@ def test_corrections():
 
 
 def test_missing_in_paper():
-    print("\n[3] controle inverse: trades backtest absents du paper (+-1 jour)")
+    print("\n[3] controle inverse: trades backtest absents du paper (meme jour d'entree)")
     ts = lambda s: pd.Timestamp(s, tz=NY)  # noqa: E731
-    bt = [{"ticker": "RKLB", "entry_ts": ts("2026-10-06 09:30"), "reason": "SL"},
+    bt = [{"ticker": "RKLB", "entry_ts": ts("2026-10-06 10:30"), "reason": "SL"},
           {"ticker": "HOOD", "entry_ts": ts("2026-10-08 10:30"), "reason": "TP"},
-          {"ticker": "PLTR", "entry_ts": ts("2026-10-10 11:30"), "reason": "END"}]
-    buys = {"RKLB": [ts("2026-10-07 10:30")], "PLTR": [ts("2026-10-13 09:31")]}
+          {"ticker": "PLTR", "entry_ts": ts("2026-10-10 11:30"), "reason": "END"},
+          {"ticker": "SOFI", "entry_ts": ts("2026-10-28 10:30"), "reason": "TIME"}]
+    buys = {"RKLB": [ts("2026-10-06 10:30")], "PLTR": [ts("2026-10-13 09:31")],
+            "SOFI": [ts("2026-10-29 10:30")]}
     miss = TR.missing_in_paper(bt, buys)
-    check("RKLB a +1 jour: retrouve", all(b["ticker"] != "RKLB" for b in miss))
+    check("RKLB le meme jour: retrouve", all(b["ticker"] != "RKLB" for b in miss))
     check("HOOD sans achat paper: absent", any(b["ticker"] == "HOOD" for b in miss))
     check("PLTR a +3 jours: absent", any(b["ticker"] == "PLTR" for b in miss))
-    check("meme tolerance que l'autre sens",
-          TR.same_entry(ts("2026-10-06 15:30"), ts("2026-10-07 09:30"))
-          and not TR.same_entry(ts("2026-10-06 15:30"), ts("2026-10-08 09:30")))
+    check("SOFI 28/10 (paper le 29/10, cas reel): absent", any(b["ticker"] == "SOFI" for b in miss))
+    check("meme regle dans les deux sens: meme jour NY, pas le lendemain",
+          TR.same_entry(ts("2026-10-06 09:30"), ts("2026-10-06 15:59"))
+          and not TR.same_entry(ts("2026-10-06 15:30"), ts("2026-10-07 09:30")))
+    check("jour compte a New York (14:30Z = 10:30 NY le 29/10)",
+          TR.same_entry(pd.Timestamp("2026-10-29 14:30", tz="UTC"), ts("2026-10-29 10:30"))
+          and not TR.same_entry(pd.Timestamp("2026-10-30 01:00", tz="UTC"), ts("2026-10-30 10:30")))
     # position paper encore ouverte (fill BUY sans trade_closed): elle compte comme entree
     _, _, b2 = run([fill("RKLB", "BUY", "2026-10-06T14:30:48Z", 76.16)])
     check("fill BUY d'une position ouverte retrouve le trade backtest",
           TR.missing_in_paper(bt[:1], b2) == [])
+
+
+def test_same_exit():
+    print("\n[3b] meme entree, sortie comparee (jour et rendement)")
+    ts = lambda s: pd.Timestamp(s, tz=NY)  # noqa: E731
+    # RKLB 11/11 -> 13/11, cas reel: stop a 10:02, fill 1 h trop tot dans le journal (09:02 NY)
+    ev = closed("RKLB", "2026-11-13T15:02:25Z", 67.09, 60.35, 603.81,
+                exit_fill_ts_utc="2026-11-13T14:02:14Z")
+    paper, _, _ = run([fill("RKLB", "BUY", "2026-11-11T15:30:50Z", 67.09), ev])
+    p = paper[0]
+    bt_ok = {"exit_ts": ts("2026-11-13 09:30"), "net": -66.9, "cost": 669.0, "reason": "SL"}
+    check("RKLB: meme sortie que le backtest", TR.same_exit(p, bt_ok), str(p["ret"]))
+    check("jour de sortie lu sur le fill IBKR", p["exit_day_ts"].date() == dt.date(2026, 11, 13))
+    bt_time = {"exit_ts": ts("2026-11-12 15:30"), "net": 20.0, "cost": 669.0, "reason": "TIME"}
+    check("sortie un autre jour: differente", not TR.same_exit(p, bt_time))
+    bt_far = {"exit_ts": ts("2026-11-13 09:30"), "net": 20.0, "cost": 669.0, "reason": "TIME"}
+    check("meme jour, rendement a 13 points: differente", not TR.same_exit(p, bt_far))
+    bt_end = {"exit_ts": ts("2026-11-13 09:30"), "net": -66.9, "cost": 669.0, "reason": "END"}
+    check("backtest encore ouvert (END): differente", not TR.same_exit(p, bt_end))
+    # sans exit_fill_ts_utc (vente du bot): jour du journal
+    paper2, _, _ = run([fill("RKLB", "BUY", "2026-11-11T15:30:50Z", 67.09),
+                        closed("RKLB", "2026-11-13T15:02:25Z", 67.09, 60.35, 603.81)])
+    check("sans heure de fill: jour du journal", paper2[0]["exit_day_ts"] == paper2[0]["exit_ts"])
 
 
 def test_estimated_exit():
@@ -207,6 +236,7 @@ def main_tests():
     test_void()
     test_corrections()
     test_missing_in_paper()
+    test_same_exit()
     test_estimated_exit()
     test_earnings_rule()
     test_start_date()
