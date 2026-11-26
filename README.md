@@ -54,6 +54,20 @@ I tested about 40 ideas before keeping this one. Full write-up:
 - Picking stocks by past performance: it worked in training and lost money in
   testing.
 
+Later studies, each with its rules written down before the first run:
+
+- Holding an inverse ETF when the 8 stocks turn bearish: worse than staying in
+  cash, because the signal comes after the drop and the index rebounds fast
+  ([`recherche-etf-inverse-2026-10-26.md`](docs/reports/recherche-etf-inverse-2026-10-26.md)).
+- Copying insider purchases (SEC Form 4, 77,000 filings since 2012): the stock
+  beats its own recent past, not the market; nothing tradable over a week
+  ([`recherche-dirigeants-2026-10-26.md`](docs/reports/recherche-dirigeants-2026-10-26.md)).
+- Short-selling the 8 stocks on breakdowns, buying the panic when the VIX is
+  high, trend-following on QQQ: none beats random entries. Even in 2022, when
+  7 of the 8 lost 54 to 86 %, random shorts made only +0.76 % per trade, and
+  IBKR refuses short sales below 2,000 EUR of account value
+  ([`recherche-marche-baissier-2026-11-13.md`](docs/reports/recherche-marche-baissier-2026-11-13.md)).
+
 ## How I tested it
 
 - Realistic fills: entry at the next bar's open, stops that account for
