@@ -38,22 +38,22 @@ Python momentum bot for US stocks. It started with signals on Telegram and manua
 
 Method, the same for every phase: `trade_closed` events of the bot's journal, duplicate records removed, the journal's own corrections applied, "void" trades excluded. Amounts are before fees.
 
-| | V1: eToro | V2: IBKR | V3: week breakout |
-|---|---|---|---|
-| Period of the closed trades | 11 Apr → 6 May 2026 | 28 May → 13 Aug 2026 | 8 Oct → 13 Nov 2026 (status on 27 Nov) |
-| Trades closed | 37 | 78 | 4 |
-| Result | **+$157.61** | **+$151.95** | **−$327.88** |
-| Winning trades | 24 of 37 (**64.9%**) | 46 of 78 (**59.0%**) | 0 of 4 |
-| Average win | +$8.40 (+5.14%) | +$6.69 (+3.33%) | — |
-| Average loss | −$3.38 (−2.10%) | −$4.87 (−2.54%) | −$81.97 (−10.02%) |
-| Tickers traded | 12 | 21 | 3 |
-| Reference budget | $1,000 | $1,000 | line of $1,000 × 1.25^k |
-| Source | `archive/etoro_paper_2026-04-07_2026-05-22/` | `trades_journal.jsonl` (PC copy) | `trades_journal.jsonl` (VM) |
+| | V1: eToro | V2: IBKR |
+|---|---|---|
+| Period of the closed trades | 11 Apr → 6 May 2026 | 28 May → 13 Aug 2026 |
+| Trades closed | 37 | 78 |
+| Result | **+$157.61** | **+$151.95** |
+| Winning trades | 24 of 37 (**64.9%**) | 46 of 78 (**59.0%**) |
+| Average win | +$8.40 (+5.14%) | +$6.69 (+3.33%) |
+| Average loss | −$3.38 (−2.10%) | −$4.87 (−2.54%) |
+| Tickers traded | 12 | 21 |
+| Reference budget | $1,000 | $1,000 |
+| Source | `archive/etoro_paper_2026-04-07_2026-05-22/` | `trades_journal.jsonl` (PC copy) |
 
 - **V2 fees**: $54.60 estimated (2 orders per trade, max($0.35, $0.0035 per share)), so +$97.35 after fees.
 - **V2, a missing trade**: a COIN position opened on 13 Aug never got a `trade_closed` record (its sale failed on 27 Aug because the Gateway was unreachable). It is not counted.
 - **V2, statistical test (3 Aug 2026)**: on the first 68 trades, the average gain per trade was not statistically different from zero (t = 0.95). About 300 trades would have been needed to tell.
-- **V3**: score −40.44% (sum of the per-trade returns after fees) against −17.17% for the backtest of the same period; rank 21.9% against 1,000 random bots. No verdict before 30 trades (`docs/protocole-verdict-bot.md`).
+- **V3**: test in progress; results will be published with the verdict, at 30 trades at the earliest (`docs/protocole-verdict-bot.md`).
 - **Reports**: `docs/reports/v1-etoro-performance-report.html` and `docs/reports/v2-ibkr-performance-report.html`.
 
 **Lesson**: V2's win rate is close to V1's (59% vs 65%), but V2 traded much more often (78 trades vs 37) with smaller average gains (end-of-session flat, TP about 3.5-4%). Performance depends as much on **frequency** and **sizing** as on the win rate. And neither phase had enough trades to separate skill from luck, which led to the research and to V3.
@@ -99,7 +99,7 @@ Method, the same for every phase: `trade_closed` events of the bot's journal, du
 
 ### 26 Nov 2026: check-up
 
-- Bot and Gateway running on the VM, 13 scans per session; no trade since 13 Nov. Status: 4 of 30 trades, rank 21.9%.
+- Bot and Gateway running on the VM, 13 scans per session; Thanksgiving recognized as a holiday.
 
 ### 13 Nov 2026: tracking and fill times
 

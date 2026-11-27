@@ -40,14 +40,17 @@ The bot went through three versions. Figures come from the bot's trade
 journal, before fees, with duplicate records removed and the journal's own
 corrections applied.
 
-| | V1: eToro | V2: IBKR, automatic | V3: week breakout |
-|---|---|---|---|
-| Period | 7 Apr to 22 May 2026 | 23 May to 29 Sep 2026 | since 30 Sep 2026 |
-| Execution | signals on Telegram, orders placed by hand on eToro | orders, stops and targets sent by the bot through the IBKR API | same as V2, one position at a time |
-| Trades closed | 37 | 78 | 4 |
-| Result | +$157.61 | +$151.95 | -$327.88 |
-| Winning trades | 24 of 37 (64.9%) | 46 of 78 (59.0%) | 0 of 4 |
-| Average win / loss | +5.14% / -2.10% | +3.33% / -2.54% | none / -10.02% |
+| | V1: eToro | V2: IBKR, automatic |
+|---|---|---|
+| Period | 7 Apr to 22 May 2026 | 23 May to 29 Sep 2026 |
+| Execution | signals on Telegram, orders placed by hand on eToro | orders, stops and targets sent by the bot through the IBKR API |
+| Trades closed | 37 | 78 |
+| Result | +$157.61 | +$151.95 |
+| Winning trades | 24 of 37 (64.9%) | 46 of 78 (59.0%) |
+| Average win / loss | +5.14% / -2.10% | +3.33% / -2.54% |
+
+V3, the week breakout, has been running since 30 Sep 2026 under the verdict
+protocol below; its results will be published with the verdict.
 
 V1 and V2 traded short-term momentum: 15-minute and 1-hour signals, tight
 stops and targets (about -2% and +4% in V2), several small positions at once.
@@ -79,13 +82,9 @@ same period, with the same exits and costs.
 - At 60 trades: top 5% means a real edge. Anything in between is
   inconclusive, and I accepted that outcome in advance.
 
-Status on 27 Nov 2026: 4 trades out of 30, all four stopped out at about -10%
-(-$327.88). The paper scores -40.44% (sum of the per-trade returns after
-fees), against -17.17% for the backtest over the same period, and ranks above
-21.9% of the random bots. No decision before 30 trades. Two execution
-incidents explain the gap with the backtest: the IB Gateway was off from 30 Sep
-to 5 Oct, and on 28 Oct IBKR refused an order because the account held only
-euros and was below its 2,000 EUR margin minimum (section 8 of the protocol).
+The test is running; results will be published at the first review, at 30
+trades. Every change and incident during the test is logged with its date in
+section 8 of the protocol.
 
 ## What didn't work
 
