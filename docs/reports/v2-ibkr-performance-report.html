@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1200" />
@@ -215,41 +215,41 @@
         <div class="phase">Phase V2</div>
       </div>
       <h1>Performance Report</h1>
-      <p class="subtitle">Exécution automatique IBKR · SL/TP broker · Cockpit web live · Paper trading</p>
+      <p class="subtitle">Automatic execution on IBKR · SL/TP at the broker · Live web cockpit · Paper trading</p>
       <div class="meta-row">
-        <span>Période <strong>23 mai — 25 juin 2026</strong></span>
-        <span>Budget réf. <strong>1 000 USD</strong></span>
-        <span>Source <strong>trades_journal.jsonl (dedup)</strong></span>
+        <span>Period <strong>23 May — 29 Sep 2026</strong></span>
+        <span>Reference budget <strong>$1,000</strong></span>
+        <span>Source <strong>trades_journal.jsonl (deduplicated)</strong></span>
       </div>
     </header>
 
     <div class="body">
       <div class="hero">
         <div class="hero-cell primary">
-          <div class="label">PnL réalisé</div>
-          <div class="value">+102,42 $</div>
-          <div class="sub">+10,2 % sur budget · solde 1 102,42 $</div>
+          <div class="label">Realized PnL</div>
+          <div class="value">+$151.95</div>
+          <div class="sub">+15.2% of budget, before fees · +$97.35 after estimated fees</div>
         </div>
         <div class="hero-cell">
-          <div class="label">Trades clos</div>
-          <div class="value sm">63</div>
-          <div class="sub">~5 semaines paper IBKR</div>
+          <div class="label">Trades closed</div>
+          <div class="value sm">78</div>
+          <div class="sub">28 May → 13 Aug 2026</div>
         </div>
         <div class="hero-cell">
           <div class="label">Win rate</div>
-          <div class="value sm">62 %</div>
-          <div class="sub">39 gains · 24 pertes</div>
+          <div class="value sm">59.0%</div>
+          <div class="sub">46 wins · 32 losses</div>
         </div>
         <div class="hero-cell">
           <div class="label">Risk / Reward</div>
-          <div class="value sm">1 : 2</div>
-          <div class="sub">Cible SL −2 % · TP +4 %</div>
+          <div class="value sm">1 : 1.3</div>
+          <div class="sub">Avg win +3.3% · avg loss −2.5%</div>
         </div>
       </div>
 
       <div class="grid-2">
         <div>
-          <div class="section-title">PnL par ticker (réalisé, cumul)</div>
+          <div class="section-title">PnL by ticker (realized, cumulative)</div>
           <table>
             <thead>
               <tr>
@@ -259,59 +259,73 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td>HOOD</td><td class="right pos">+26,27</td><td class="right">6</td></tr>
-              <tr><td>UNH</td><td class="right pos">+20,54</td><td class="right">2</td></tr>
-              <tr><td>SOFI</td><td class="right pos">+19,55</td><td class="right">6</td></tr>
-              <tr><td>SMCI</td><td class="right pos">+16,42</td><td class="right">8</td></tr>
-              <tr><td>IONQ</td><td class="right pos">+14,22</td><td class="right">7</td></tr>
-              <tr><td>RIVN</td><td class="right pos">+8,52</td><td class="right">1</td></tr>
-              <tr><td>CVS</td><td class="right pos">+7,76</td><td class="right">2</td></tr>
-              <tr><td>RGTI</td><td class="right pos">+7,08</td><td class="right">8</td></tr>
-              <tr><td>RKLB</td><td class="right pos">+6,54</td><td class="right">2</td></tr>
-              <tr><td>PLTR</td><td class="right pos">+2,95</td><td class="right">2</td></tr>
-              <tr><td>QBTS</td><td class="right neg">−11,20</td><td class="right">2</td></tr>
-              <tr><td>DIS</td><td class="right neg">−6,41</td><td class="right">3</td></tr>
+              <tr><td>SOFI</td><td class="right pos">+48.53</td><td class="right">9</td></tr>
+              <tr><td>SMCI</td><td class="right pos">+37.64</td><td class="right">12</td></tr>
+              <tr><td>HOOD</td><td class="right pos">+26.27</td><td class="right">6</td></tr>
+              <tr><td>PLTR</td><td class="right pos">+20.82</td><td class="right">4</td></tr>
+              <tr><td>UNH</td><td class="right pos">+20.54</td><td class="right">2</td></tr>
+              <tr><td>IONQ</td><td class="right pos">+11.79</td><td class="right">8</td></tr>
+              <tr><td>RIVN</td><td class="right pos">+8.52</td><td class="right">1</td></tr>
+              <tr><td>CVS</td><td class="right pos">+7.76</td><td class="right">2</td></tr>
+              <tr><td>RKLB</td><td class="right pos">+3.73</td><td class="right">4</td></tr>
+              <tr><td>MSTR</td><td class="right pos">+1.22</td><td class="right">1</td></tr>
+              <tr><td>OXY</td><td class="right pos">+1.06</td><td class="right">1</td></tr>
+              <tr><td>RGTI</td><td class="right pos">+0.79</td><td class="right">9</td></tr>
+              <tr><td>SOUN</td><td class="right pos">+0.52</td><td class="right">1</td></tr>
+              <tr><td>XOM</td><td class="right neg">−1.19</td><td class="right">3</td></tr>
+              <tr><td>INTC</td><td class="right neg">−1.31</td><td class="right">1</td></tr>
+              <tr><td>COIN</td><td class="right neg">−3.80</td><td class="right">5</td></tr>
+              <tr><td>AFRM</td><td class="right neg">−3.91</td><td class="right">1</td></tr>
+              <tr><td>UPST</td><td class="right neg">−4.55</td><td class="right">1</td></tr>
+              <tr><td>GE</td><td class="right neg">−4.86</td><td class="right">2</td></tr>
+              <tr><td>DIS</td><td class="right neg">−6.41</td><td class="right">3</td></tr>
+              <tr><td>QBTS</td><td class="right neg">−11.20</td><td class="right">2</td></tr>
             </tbody>
           </table>
         </div>
 
         <div>
-          <div class="section-title">Synthèse opérationnelle</div>
+          <div class="section-title">Operational summary</div>
           <ul class="stats-list">
-            <li><span class="k">Courtier</span><span class="v">IBKR (auto)</span></li>
+            <li><span class="k">Broker</span><span class="v">IBKR (automatic)</span></li>
             <li><span class="k">API</span><span class="v">IB Gateway + ib_insync</span></li>
-            <li><span class="k">Alertes</span><span class="v">Telegram (signal + clôture)</span></li>
-            <li><span class="k">Univers</span><span class="v">~12 actions US momentum</span></li>
-            <li><span class="k">Scan</span><span class="v">Toutes les 15 min (hybrid)</span></li>
-            <li><span class="k">Gain moyen (win)</span><span class="v pos">+5,42 $ (+3,4 %)</span></li>
-            <li><span class="k">Perte moyenne (loss)</span><span class="v neg">−4,54 $ (−2,9 %)</span></li>
-            <li><span class="k">Max positions</span><span class="v">5 slots · ~200 $/ligne</span></li>
-            <li><span class="k">Observabilité</span><span class="v">Cockpit web + journal JSONL</span></li>
+            <li><span class="k">Alerts</span><span class="v">Telegram (signal + close)</span></li>
+            <li><span class="k">Universe</span><span class="v">21 US momentum stocks traded</span></li>
+            <li><span class="k">Scan</span><span class="v">Every 15 min (hybrid)</span></li>
+            <li><span class="k">Average win</span><span class="v pos">+$6.69 (+3.33%)</span></li>
+            <li><span class="k">Average loss</span><span class="v neg">−$4.87 (−2.54%)</span></li>
+            <li><span class="k">Positions</span><span class="v">several small lines, then 2 × $520 from 3 Aug</span></li>
+            <li><span class="k">Estimated fees</span><span class="v">$54.60 (2 orders × max($0.35, $0.0035/share))</span></li>
+            <li><span class="k">Observability</span><span class="v">Web cockpit + JSONL journal</span></li>
           </ul>
 
           <div class="compare">
             <div class="compare-card">
               <h3>V1 eToro</h3>
-              <div class="big">+157 $ · 65 % WR</div>
-              <div class="sub">37 trades · 6 sem. · manuel</div>
+              <div class="big">+$157.61 · 64.9% WR</div>
+              <div class="sub">37 trades · 7 Apr → 22 May · manual</div>
             </div>
             <div class="compare-card">
               <h3>V2 IBKR</h3>
-              <div class="big">+102 $ · 62 % WR</div>
-              <div class="sub">63 trades · 5 sem. · auto</div>
+              <div class="big">+$151.95 · 59.0% WR</div>
+              <div class="sub">78 trades · 23 May → 29 Sep · automatic</div>
             </div>
           </div>
 
           <div class="note">
-            Phase V2 : le bot passe les ordres, pose SL/TP chez IBKR et synchronise chaque clôture.
-            SL/TP recalculés sur le prix de fill réel. Bilan arrêté au 25 juin 2026 (clôture de phase paper).
+            Phase V2: the bot places the orders, sets SL/TP at IBKR and syncs every close.
+            SL/TP recalculated on the actual fill price. Figures from the journal, duplicates removed,
+            corrections applied, 1 void trade excluded, before fees. The last trade closed on 13 Aug;
+            a COIN position opened that day has no closing record and is not counted. On 3 Aug, after
+            68 trades, the result was not statistically different from luck (t = 0.95).
+            An earlier version of this report stopped on 25 Jun 2026.
           </div>
         </div>
       </div>
 
       <footer class="footer">
-        <span>Paper IBKR · 23 mai — 25 juin 2026</span>
-        <span>Paper trading — pas de conseil en investissement</span>
+        <span>IBKR paper · 23 May — 29 Sep 2026</span>
+        <span>Paper trading — not investment advice</span>
       </footer>
     </div>
   </div>

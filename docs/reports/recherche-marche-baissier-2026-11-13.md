@@ -1,241 +1,241 @@
-# Que faire quand le marché baisse ? Short et rebond (13/11/2026)
+# What to do when the market falls? Short selling and rebound (13 Nov 2026)
 
-Question de Zak, après 4 stops sur 4 : « pourquoi ne pas s'inspirer de ce que
-font les meilleurs en marché baissier, ou introduire le short ? ». Recherche en
-backtest uniquement. Le bot et le test du protocole (`docs/protocole-verdict-bot.md`)
-ne changent pas.
+> Translated from French on 27 Nov 2026. The rules were pre-registered in French before the first run: the SHA-256 at the end of this report applies to lines 1-88 of the French original, commit `e596238`.
 
-Script : `scripts/research_bear.py`.
+Zak's question, after 4 stops out of 4: "why not draw on what the best do in a
+bear market, or introduce short selling?". Backtest research only. The bot and
+the protocol test (`docs/protocole-verdict-bot.md`) do not change.
 
-## 1. Règles figées avant le premier calcul
+Script: `scripts/research_bear.py`.
 
-Écrites le 13/11/2026, avant tout calcul de résultat.
+## 1. Rules frozen before the first calculation
 
-**Déjà testé, donc exclu.** ETF inverse tenu quand au moins 6 des 8 tickers
-sont baissiers (rapport du 26/10, rejeté) ; RSI(2) sans condition de régime et
-« rebond sans news » (rapport du 29/09, section 10) ; filtre SPY > moyenne
-200 jours ; univers de secours. Ce qui reste à tester : **vendre à découvert
-les 8 titres eux-mêmes**, sur leur propre cassure, et **acheter le rebond
-seulement quand le VIX est haut**, c'est-à-dire quand le bot est bloqué
+Written on 13 Nov 2026, before any result was calculated.
+
+**Already tested, so excluded.** Inverse ETF held when at least 6 of the 8
+tickers are bearish (report of 26 Oct, rejected); RSI(2) with no regime
+condition and "rebound without news" (report of 29 Sep, section 10); SPY >
+200-day moving average filter; backup universe. What remains to test: **short
+selling the 8 stocks themselves**, on their own breakdown, and **buying the
+rebound only when the VIX is high**, that is, when the bot is blocked
 (VIX ≥ 22).
 
-**Données.** Barres journalières Yahoo (OHLC ajustées des splits, sans
-ajustement des dividendes), VIX (`^VIX`) et QQQ. Les 8 tickers du bot, figés :
-PLTR, SMCI, IONQ, HOOD, SOFI, COIN, RIVN, RKLB. Le journalier permet de
-remonter à 2022, la seule vraie année baissière de ces titres ; le 1h de
-Yahoo ne couvre que les 730 derniers jours. Si un candidat passe, il faudra
-une version 1h avant tout usage.
+**Data.** Yahoo daily bars (OHLC adjusted for splits, not adjusted for
+dividends), VIX (`^VIX`) and QQQ. The bot's 8 tickers, frozen:
+PLTR, SMCI, IONQ, HOOD, SOFI, COIN, RIVN, RKLB. Daily data goes back to 2022,
+the only real bear year for these stocks; Yahoo's 1h data covers only the
+last 730 days. If a candidate passes, it will need a 1h version before any
+use.
 
-**Périodes.** A : du 03/01/2022 au 28/06/2024 (baisse de 2022, reprise de
-2023). B : du 01/07/2024 au 13/11/2026 (la période récente, avec la baisse de
-février à avril 2025). Un ticker n'entre qu'une fois ses indicateurs amorcés.
+**Periods.** A: from 3 Jan 2022 to 28 Jun 2024 (the 2022 decline, the 2023
+recovery). B: from 1 Jul 2024 to 13 Nov 2026 (the recent period, with the
+decline from February to April 2025). A ticker enters only once its
+indicators are warmed up.
 
-**Exécution commune.**
-- Signal sur la clôture du jour D ; entrée à l'ouverture de D+1 (jour E).
-- 1 ligne × 1000 $ fixe, une position à la fois par stratégie, actions
-  entières (plancher de 1000 $ / prix d'entrée).
-- Frais IBKR : max(0,35 $ ; 0,0035 $ par action) à l'entrée et à la sortie.
-  Spread : 1,5 bp par côté (3 bps l'aller-retour, comme le moteur du bot).
-- Stop et objectif contrôlés sur le plus haut et le plus bas du jour, dès le
-  jour E. Si le stop et l'objectif sont touchés le même jour, on retient le
-  stop. Une ouverture au-delà d'un niveau est remplie à l'ouverture.
-- Plusieurs signaux le même jour : un seul trade, choisi par la règle propre
-  à chaque stratégie ci-dessous.
+**Common execution.**
+- Signal on the close of day D; entry at the open of D+1 (day E).
+- 1 fixed line × $1,000, one position at a time per strategy, whole shares
+  (floor of $1,000 / entry price).
+- IBKR fees: max($0.35, $0.0035 per share) at entry and at exit.
+  Spread: 1.5 bp per side (3 bps round trip, like the bot's engine).
+- Stop and target checked against the day's high and low, from day E
+  onwards. If the stop and the target are both hit on the same day, we take
+  the stop. An open beyond a level is filled at the open.
+- Several signals on the same day: a single trade, chosen by each
+  strategy's own rule below.
 
-**S1 — Short sur cassure (miroir de la stratégie semaine).**
-- Signal au jour D : clôture < plus bas des 20 séances précédentes × (1 − 0,15 %) ;
-  volume ≥ 1,15 × volume moyen des 20 séances précédentes ; bougie rouge
-  (clôture < ouverture) ; tendance journalière de D−1 ≤ −1 (score de
-  `backtest_swing.daily_trend_score`, miroir du filtre MTF ≥ 1) ; RSI(14) ≤ 60
-  (miroir de RSI ≥ 40).
-- Vente à découvert à l'ouverture de E. Stop +10 %, objectif −25 %, rachat à
-  la clôture de la 5e séance après E seulement si le short est en gain, sinon
-  on attend le stop ou l'objectif. Miroir exact des sorties du bot.
-- Frais d'emprunt : 10 %/an au prorata des jours calendaires détenus (sur
-  360 jours), sur le montant vendu. Sensibilité à 0 % et à 30 %/an.
-- Signaux simultanés : le plus fort ratio de volume.
-- Deux variantes : **S1a** sans condition de VIX ; **S1b** seulement si le VIX
-  de clôture de D est ≥ 22.
+**S1 — Short on breakdown (mirror of the week strategy).**
+- Signal on day D: close < lowest low of the previous 20 sessions × (1 − 0.15%);
+  volume ≥ 1.15 × average volume of the previous 20 sessions; red candle
+  (close < open); daily trend of D−1 ≤ −1 (score from
+  `backtest_swing.daily_trend_score`, mirror of the MTF ≥ 1 filter); RSI(14) ≤ 60
+  (mirror of RSI ≥ 40).
+- Short sale at the open of E. Stop +10%, target −25%, buy to cover at the
+  close of the 5th session after E only if the short is in profit; otherwise
+  we wait for the stop or the target. Exact mirror of the bot's exits.
+- Borrow fees: 10%/year, pro rata of calendar days held (on a 360-day
+  basis), on the amount sold. Sensitivity at 0% and at 30%/year.
+- Simultaneous signals: the highest volume ratio.
+- Two variants: **S1a** with no VIX condition; **S1b** only if the VIX
+  close on D is ≥ 22.
 
-**S2 — Achat du rebond quand le VIX est haut (Nagel 2012, Connors).**
-- Condition au jour D : VIX de clôture ≥ 22 ; parmi les 8, le titre au RSI(2)
-  le plus bas, s'il est < 10.
-- Achat à l'ouverture de E. Stop −10 % ; vente à la première clôture au-dessus
-  de la moyenne 5 jours ; sinon à la clôture de la 5e séance après E, quel que
-  soit le résultat.
+**S2 — Buying the rebound when the VIX is high (Nagel 2012, Connors).**
+- Condition on day D: VIX close ≥ 22; among the 8, the stock with the lowest
+  RSI(2), if it is < 10.
+- Buy at the open of E. Stop −10%; sell at the first close above the 5-day
+  moving average; otherwise at the close of the 5th session after E,
+  whatever the result.
 
-**Référence (pas un candidat) — suivi de tendance sur QQQ.** Short de QQQ à
-l'ouverture qui suit une clôture sous la moyenne 200 jours, rachat à
-l'ouverture qui suit une clôture au-dessus. Sans stop. Frais d'emprunt de
-QQQ : 0,5 %/an. Mesuré de 2000 à 2026 et sur A et B. Il ne respecte pas
-l'horizon de 5 séances ; il sert à montrer ce que fait le suivi de tendance
-documenté.
+**Reference (not a candidate) — trend following on QQQ.** Short QQQ at the
+open following a close below the 200-day moving average, cover at the open
+following a close above it. No stop. QQQ borrow fee: 0.5%/year. Measured
+from 2000 to 2026 and on A and B. It does not respect the 5-session
+horizon; it serves to show what documented trend following does.
 
-**Hasard.** Pour chaque candidat et chaque période : 1000 tirages de N entrées
-(N = nombre de trades du candidat) parmi toutes les entrées possibles du même
-sens, dans la même condition de VIX, sur les 8 tickers, avec les mêmes sorties
-et les mêmes frais. Pour S1a : n'importe quel jour ; S1b et S2 : jours où le
-VIX de D est ≥ 22. Score = somme des rendements nets en % par trade, comme le
-protocole. Rang = part des tirages au score inférieur.
+**Random entries.** For each candidate and each period: 1,000 draws of N
+entries (N = the candidate's number of trades) among all possible entries in
+the same direction, under the same VIX condition, on the 8 tickers, with the
+same exits and the same fees. For S1a: any day; S1b and S2: days when the
+VIX on D is ≥ 22. Score = sum of net returns in % per trade, as in the
+protocol. Rank = share of draws with a lower score.
 
-**Critère, fixé maintenant.** Un candidat est retenu seulement si :
-1. il gagne de l'argent (net, 1 ligne × 1000 $) sur A **et** sur B ;
-2. son rang contre le hasard est ≥ 80 % sur A **et** sur B, et ≥ 90 % sur A+B ;
-3. pour un short, il reste positif sur A+B avec un emprunt à 30 %/an.
+**Criterion, set now.** A candidate is accepted only if:
+1. it makes money (net, 1 line × $1,000) on A **and** on B;
+2. its rank against chance is ≥ 80% on A **and** on B, and ≥ 90% on A+B;
+3. for a short, it stays positive on A+B with a borrow fee of 30%/year.
 
-Sinon il est rejeté, quel que soit son résultat sur une seule période.
-Aucune variante n'est ajoutée après avoir vu les résultats ; une idée venue
-après coup est signalée comme telle et ne peut pas être retenue.
+Otherwise it is rejected, whatever its result on a single period.
+No variant is added after seeing the results; an idea that comes after the
+fact is flagged as such and cannot be accepted.
 
-## 2. Résultats (calculés le 13/11/2026 après 19h16 UTC)
+## 2. Results (calculated on 13 Nov 2026 after 19:16 UTC)
 
-Données Yahoo jusqu'au 12/11/2026 inclus (la séance du 13/11 était en
-cours). VIX ≥ 22 sur 286 séances sur 1221 (23 %). Six trades refaits à la
-main (entrées, stops, objectifs, sorties à 5 séances, gaps, frais
-d'emprunt) : le moteur tombe juste.
+Yahoo data up to and including 12 Nov 2026 (the 13 Nov session was in
+progress). VIX ≥ 22 on 286 sessions out of 1,221 (23%). Six trades redone by
+hand (entries, stops, targets, 5-session exits, gaps, borrow fees): the
+engine gets them right.
 
-| Candidat | A : 2022 → 06/2024 | B : 07/2024 → 11/2026 | A+B | Rang contre le hasard (A / B / A+B) | Verdict |
+| Candidate | A: 2022 → Jun 2024 | B: Jul 2024 → Nov 2026 | A+B | Rank against chance (A / B / A+B) | Verdict |
 |---|---|---|---|---|---|
-| S1a short sur cassure | 44 trades, −452 $ | 35 trades, −617 $ | 79 trades, −1 068 $ | 49 % / 33 % / 37 % | **rejeté** |
-| S1b short sur cassure, VIX ≥ 22 | 23 trades, −5 $ | 9 trades, −452 $ | 32 trades, −457 $ | 54 % / 37 % / 48 % | **rejeté** |
-| S2 rebond quand le VIX est haut | 47 trades, −433 $ | 22 trades, +299 $ | 69 trades, −133 $ | 25 % / 48 % / 27 % | **rejeté** |
+| S1a short on breakdown | 44 trades, −$452 | 35 trades, −$617 | 79 trades, −$1,068 | 49% / 33% / 37% | **rejected** |
+| S1b short on breakdown, VIX ≥ 22 | 23 trades, −$5 | 9 trades, −$452 | 32 trades, −$457 | 54% / 37% / 48% | **rejected** |
+| S2 rebound when the VIX is high | 47 trades, −$433 | 22 trades, +$299 | 69 trades, −$133 | 25% / 48% / 27% | **rejected** |
 
-- Frais d'emprunt du short S1a sur A+B : −927 $ à 0 %/an, −1 068 $ à 10 %,
-  −1 351 $ à 30 %. L'emprunt n'est pas la cause : le short perd avant frais.
-- Le short S1a a 46 % de gagnants : 40 stops à +10 % contre 4 objectifs à
-  −25 % seulement.
-- Référence, short de QQQ sous sa moyenne 200 jours (1 ligne × 1000 $) :
-  2000-2021, 77 trades, −435 $, 16 % de gagnants (le meilleur : +501 $ en
-  2000-2002) ; A, 7 trades, +50 $ ; B, 3 trades, −85 $.
+- Borrow fees of the S1a short on A+B: −$927 at 0%/year, −$1,068 at 10%,
+  −$1,351 at 30%. Borrowing is not the cause: the short loses before fees.
+- The S1a short has 46% winners: 40 stops at +10% against only 4 targets at
+  −25%.
+- Reference, short QQQ below its 200-day moving average (1 line × $1,000):
+  2000-2021, 77 trades, −$435, 16% winners (the best: +$501 in
+  2000-2002); A, 7 trades, +$50; B, 3 trades, −$85.
 
-Aucun candidat ne remplit le critère. Aucun n'est même au-dessus du hasard
-sur une seule des deux périodes.
+No candidate meets the criterion. None is even above chance on a single one
+of the two periods.
 
-## 3. Par année (descriptif, ajouté après coup, ne change pas le verdict)
+## 3. By year (descriptive, added after the fact, does not change the verdict)
 
-Rendement moyen par trade, frais compris :
+Average return per trade, fees included:
 
-| Année | Les 8 titres sur l'année | Short au hasard | S1a short sur cassure | Short au hasard, VIX ≥ 22 | Achat au hasard, VIX ≥ 22 | S2 rebond |
+| Year | The 8 stocks over the year | Random short | S1a short on breakdown | Random short, VIX ≥ 22 | Random buy, VIX ≥ 22 | S2 rebound |
 |---|---|---|---|---|---|---|
-| 2022 | 7 sur 8 entre −54 % et −86 % (SMCI +87 %) | +0,76 % (56 % gagnants) | −0,25 % (24 trades) | −0,09 % | −0,25 % | −0,77 % (43 trades) |
-| 2023 | de +27 % à +391 % | −2,35 % | −2,58 % | −3,80 % | +1,41 % | −2,78 % |
-| 2024 | de −43 % à +361 % | −2,00 % | −0,14 % | −7,46 % | +3,23 % | +2,79 % |
-| 2025 | de −9 % à +204 % | −1,76 % | −0,33 % | −5,35 % | +1,66 % | +1,29 % |
-| 2026 (au 12/11) | de −3 % à −42 % | +0,34 % (62 % gagnants) | −3,96 % (18 trades, −689 $) | −0,43 % | +0,11 % | +0,16 % |
+| 2022 | 7 of 8 between −54% and −86% (SMCI +87%) | +0.76% (56% winners) | −0.25% (24 trades) | −0.09% | −0.25% | −0.77% (43 trades) |
+| 2023 | from +27% to +391% | −2.35% | −2.58% | −3.80% | +1.41% | −2.78% |
+| 2024 | from −43% to +361% | −2.00% | −0.14% | −7.46% | +3.23% | +2.79% |
+| 2025 | from −9% to +204% | −1.76% | −0.33% | −5.35% | +1.66% | +1.29% |
+| 2026 (to 12 Nov) | from −3% to −42% | +0.34% (62% winners) | −3.96% (18 trades, −$689) | −0.43% | +0.11% | +0.16% |
 
-## 4. Pourquoi
+## 4. Why
 
-1. **Même en vraie baisse, le short rapporte peu.** En 2022, ces titres ont
-   perdu 54 à 86 %, mais des shorts pris au hasard ne gagnent que +0,76 % par
-   trade. Mesuré sur 2022 : amplitude moyenne de 5,1 % (SMCI) à 9,6 % (COIN)
-   par jour ; sur 24 à 37 % des séances, le plus haut des 5 séances suivantes
-   dépasse la clôture de plus de 10 %, donc toucherait le stop d'un short ;
-   meilleure hausse sur 5 séances de +27 % (HOOD) à +56 % (COIN). Un stop à
-   +10 % est dans le bruit de ces titres.
-2. **Hors 2022, le short perd presque par construction.** L'univers a été
-   choisi après coup parmi des titres volatils qui ont beaucoup monté :
-   +27 % à +391 % en 2023, jusqu'à +361 % en 2024. Un short au hasard y perd
-   1,8 à 2,4 % par trade.
-3. **Le VIX haut arrive après la baisse.** Shorter un jour de VIX ≥ 22,
-   c'est vendre près du creux : −7,5 % par trade en 2024, −5,4 % en 2025.
-   C'est la même leçon que l'ETF inverse du 26/10.
-4. **La cassure baissière fait pire que le hasard.** En 2026, année
-   baissière pour les 8, le short au hasard gagne un peu (+0,34 %), mais le
-   short sur cassure perd −3,96 % par trade. Une cassure sous le plus bas de
-   20 jours avec gros volume est souvent un point de capitulation, suivi d'un
-   rebond.
-5. **Acheter la panique, c'est parier sur un rebond en V.** Ça a payé de
-   2023 à 2025, quand les baisses se sont vite résorbées, et ça a perdu en
-   2022, quand elles ont continué. Choisir le titre au RSI(2) le plus bas ne
-   fait pas mieux qu'un titre pris au hasard ce jour-là (rang 25 à 48 %).
+1. **Even in a real decline, short selling earns little.** In 2022, these
+   stocks lost 54 to 86%, but random shorts gain only +0.76% per trade.
+   Measured on 2022: average daily range from 5.1% (SMCI) to 9.6% (COIN);
+   on 24 to 37% of sessions, the high of the next 5 sessions exceeds the
+   close by more than 10%, so it would hit a short's stop; best 5-session
+   rise from +27% (HOOD) to +56% (COIN). A stop at +10% is within the noise
+   of these stocks.
+2. **Outside 2022, the short loses almost by construction.** The universe
+   was chosen after the fact among volatile stocks that rose a lot:
+   +27% to +391% in 2023, up to +361% in 2024. A random short on them loses
+   1.8 to 2.4% per trade.
+3. **A high VIX comes after the decline.** Shorting on a day with VIX ≥ 22
+   means selling near the bottom: −7.5% per trade in 2024, −5.4% in 2025.
+   It is the same lesson as the inverse ETF of 26 Oct.
+4. **The downside breakout does worse than chance.** In 2026, a bear year
+   for the 8, the random short gains a little (+0.34%), but the short on
+   breakdown loses −3.96% per trade. A break below the 20-day low on heavy
+   volume is often a capitulation point, followed by a rebound.
+5. **Buying the panic is a bet on a V-shaped rebound.** It paid from
+   2023 to 2025, when the declines were quickly recovered, and it lost in
+   2022, when they continued. Picking the stock with the lowest RSI(2) does
+   no better than a stock picked at random that day (rank 25 to 48%).
 
-## 5. Contraintes pratiques du short
+## 5. Practical constraints of short selling
 
-**Vérifié sur le compte paper le 13/11/2026 vers 19h40 UTC** (connexion
-séparée, client 97, simulation `whatIfOrder` sans exécution, aucun ordre
-resté ouvert) : NAV 1 879,08 EUR. Une vente à découvert de RKLB, de 9
-actions comme de 1 seule, est refusée : Error 201 « MINIMUM OF 2000 EUR (OR
+**Checked on the paper account on 13 Nov 2026 around 19:40 UTC** (separate
+connection, client 97, `whatIfOrder` simulation without execution, no order
+left open): NAV 1,879.08 EUR. A short sale of RKLB, of 9 shares as well as
+of just 1, is refused: Error 201 "MINIMUM OF 2000 EUR (OR
 EQUIVALENT IN OTHER CURRENCIES) REQUIRED IN ORDER TO PURCHASE ON MARGIN, SELL
-SHORT, TRADE CURRENCY OR FUTURE ». Le même seuil bloque aussi une nouvelle
-conversion de devises. Les achats du bot ne sont pas touchés : ils sont payés
-comptant avec le cash USD, qui reste au-dessus d'une ligne de 1000 $.
+SHORT, TRADE CURRENCY OR FUTURE". The same threshold also blocks a new
+currency conversion. The bot's buys are not affected: they are paid in full
+with the USD cash, which stays above one line of $1,000.
 
-Pour shorter, il faudrait donc remettre le compte paper au-dessus de
-2 000 EUR. Et le compte réel, prévu avec environ 1 000 $, ne pourrait pas
-shorter du tout.
+To short, we would therefore have to bring the paper account back above
+2,000 EUR. And the real account, planned with about $1,000, could not
+short at all.
 
-Autres contraintes (revue de sources, 13/11/2026 ; pages IBKR lues en
-extraits, leur site renvoyait une erreur 403) :
-- **Marge** : vente à découvert seulement en compte sur marge, dépôt de 150 %
-  de la valeur à l'ouverture (Reg T).
-- **Frais d'emprunt actuels** : faibles. Relevé IBKR du 13/11 (via
-  chartexchange) : 0,25 à 0,29 % par an pour 7 des 8 titres, 0,56 % pour
-  IONQ (1,7 M d'actions disponibles seulement). L'hypothèse de 10 %/an du
-  test était donc prudente ; à 0 %, le short perd quand même (section 2).
-- **Risque de squeeze** (FINRA au 30/10) : RIVN 18,4 % du flottant vendu à
-  découvert (5,9 jours pour couvrir), SOFI 17,6 % (3,7 jours), SMCI 13,5 %,
-  IONQ 13,4 %, COIN 10,4 %, RKLB 8,3 %, HOOD 4,5 %, PLTR 2,5 %.
-- **Rappel des titres prêtés** : rachat forcé possible, parfois avant
-  l'ouverture et sans préavis (IBKR KB 845 et 2880).
-- **Perte non bornée** : un gap à l'ouverture saute le stop (+27 à +56 % en
-  5 séances en 2022, section 4).
-- **PDT** : la FINRA a remplacé la règle des 25 000 $ par des normes de
-  marge intrajournalière, en vigueur depuis le 4 juin 2026, avec une
-  transition possible jusqu'au 20 octobre 2027 ([Regulatory Notice 26-10](https://www.finra.org/rules-guidance/notices/26-10)).
-  On ne sait pas encore si IBKR l'applique au compte. Sans urgence : la
-  stratégie semaine ne fait presque pas de day trades.
-- **ETF US** : un client européen ne peut pas les acheter (PRIIPs). Pour la
-  vente à découvert, aucune source ne tranche ; il faut demander à IBKR.
+Other constraints (source review, 13 Nov 2026; IBKR pages read as
+excerpts, their site returned a 403 error):
+- **Margin**: short selling only in a margin account, with a deposit of 150%
+  of the value when the position is opened (Reg T).
+- **Current borrow fees**: low. IBKR figures of 13 Nov (via
+  chartexchange): 0.25 to 0.29% per year for 7 of the 8 stocks, 0.56% for
+  IONQ (only 1.7 M shares available). The test's assumption of 10%/year
+  was therefore conservative; at 0%, the short still loses (section 2).
+- **Squeeze risk** (FINRA as of 30 Oct): RIVN 18.4% of the float sold
+  short (5.9 days to cover), SOFI 17.6% (3.7 days), SMCI 13.5%,
+  IONQ 13.4%, COIN 10.4%, RKLB 8.3%, HOOD 4.5%, PLTR 2.5%.
+- **Recall of lent shares**: forced buy-in possible, sometimes before
+  the open and without notice (IBKR KB 845 and 2880).
+- **Unbounded loss**: a gap at the open jumps over the stop (+27 to +56% in
+  5 sessions in 2022, section 4).
+- **PDT**: FINRA replaced the $25,000 rule with intraday margin
+  standards, in force since 4 June 2026, with a possible transition until
+  20 October 2027 ([Regulatory Notice 26-10](https://www.finra.org/rules-guidance/notices/26-10)).
+  We do not know yet whether IBKR applies it to the account. No urgency: the
+  week strategy makes almost no day trades.
+- **US ETFs**: a European client cannot buy them (PRIIPs). For short
+  selling, no source settles the question; we need to ask IBKR.
 
-## 6. Ce que font les pros en marché baissier
+## 6. What professionals do in a bear market
 
-Revue de littérature (sources dans le tableau). Le premier réflexe documenté
-est de passer en cash, ce que fait déjà le bot. Les shorts des pros portent
-sur des contrats à terme diversifiés, pas sur des actions isolées à fort
-bêta.
+Literature review (sources in the table). The first documented reflex
+is to go to cash, which the bot already does. Professionals' shorts are
+on diversified futures, not on single high-beta stocks.
 
-| Idée | Ce que montre la recherche | Applicable au bot ? |
+| Idea | What the research shows | Applicable to the bot? |
 |---|---|---|
-| Suivi de tendance, « crisis alpha » | Moskowitz, Ooi, Pedersen (2012, *JFE*) : 58 contrats à terme (indices, taux, devises, matières premières), tendance sur 1 à 12 mois. Hurst, Ooi, Pedersen (2017, *JPM*) : 67 marchés depuis 1880, bons résultats dans 8 des 10 pires baisses d'un portefeuille 60/40. Décennie 2010 difficile après publication ; Huang et al. (2020, *JFE*) trouvent peu de preuve marché par marché. | **Non.** Le gain vient de la diversification sur des dizaines de marchés et de horizons de plusieurs mois. Sur une action, à une semaine, c'est le retournement qui domine (Lehmann 1990). Le short de QQQ sous sa moyenne 200 jours fait 16 % de gagnants de 2000 à 2021 (section 2). |
-| Retournement de court terme quand le VIX est haut | Nagel (2012, *RFS*) : le retournement (acheter les perdants, vendre les gagnants, 1 à 5 jours) paie beaucoup plus quand le VIX est haut. C'est un portefeuille neutre au marché sur des milliers d'actions. Une anomalie perd en moyenne 58 % de son rendement après publication (McLean et Pontiff 2016, *JF*). | **Testé (S2), rejeté.** En achat seul sur 8 titres, on garde tout le risque de marché : le résultat suit le régime (rebond en V ou non), pas la sélection. |
-| Krachs du momentum | Daniel et Moskowitz (2016, *JFE*) : les krachs arrivent après une baisse, volatilité haute, au moment des rebonds ; de mars à mai 2009, les perdants ont pris +163 % et les gagnants +8 %. | **Oui, comme avertissement.** En baisse, les 8 sont ces perdants à fort bêta ; les shorter, c'est parier contre le rebond le plus violent. C'est ce que montre S1. |
-| Gestion par la volatilité | Moreira et Muir (2017, *JF*) : réduire l'exposition quand la volatilité monte. Hors échantillon, moins bon pour 72 stratégies sur 103 (Cederburg et al. 2020, *JFE*) ; aide surtout le momentum (Barroso et Santa-Clara 2015). | **Peut-être, plus tard.** Ça réduit les pertes mais ne rapporte rien en baisse, et ça change la taille de ligne, figée par le protocole. |
-| Vente à découvert | Boehmer, Jones, Zhang (2008, *JF*) : les titres très shortés font −1,16 % sur 20 séances face aux peu shortés. Asquith, Pathak, Ritter (2005) : effet non significatif pondéré par la capitalisation. Kelley et Tetlock (2017, *RFS*) : les shorts des particuliers prédisent la baisse, surtout sur les petites valeurs. | **Non.** Écarts entre deux portefeuilles, sur des données d'ordres qu'on n'a pas en temps réel. Ces études montrent qui shorte bien, pas qu'un petit compte gagne en shortant. |
-| Gérants connus | Paul Tudor Jones sort de tout titre sous sa moyenne 200 jours (entretien de 2014) ; l'indice SG CTA a fait +13,1 % en 2008. Biais du survivant : on cite ceux à qui la baisse a réussi. | **Déjà fait** : le bot passe en cash quand la tendance journalière ou le VIX se dégradent. |
+| Trend following, "crisis alpha" | Moskowitz, Ooi, Pedersen (2012, *JFE*): 58 futures contracts (indices, rates, currencies, commodities), trend over 1 to 12 months. Hurst, Ooi, Pedersen (2017, *JPM*): 67 markets since 1880, good results in 8 of the 10 worst drawdowns of a 60/40 portfolio. A difficult decade in the 2010s, after publication; Huang et al. (2020, *JFE*) find little evidence market by market. | **No.** The gain comes from diversification across dozens of markets and from horizons of several months. On a single stock, over one week, reversal dominates (Lehmann 1990). The QQQ short below its 200-day moving average has 16% winners from 2000 to 2021 (section 2). |
+| Short-term reversal when the VIX is high | Nagel (2012, *RFS*): reversal (buying losers, selling winners, 1 to 5 days) pays much more when the VIX is high. It is a market-neutral portfolio across thousands of stocks. An anomaly loses on average 58% of its return after publication (McLean and Pontiff 2016, *JF*). | **Tested (S2), rejected.** Long only on 8 stocks, we keep all the market risk: the result follows the regime (V-shaped rebound or not), not the selection. |
+| Momentum crashes | Daniel and Moskowitz (2016, *JFE*): crashes come after a decline, with high volatility, when markets rebound; from March to May 2009, losers gained +163% and winners +8%. | **Yes, as a warning.** In a decline, the 8 are these high-beta losers; shorting them means betting against the most violent rebound. This is what S1 shows. |
+| Volatility management | Moreira and Muir (2017, *JF*): reduce exposure when volatility rises. Out of sample, worse for 72 strategies out of 103 (Cederburg et al. 2020, *JFE*); it mostly helps momentum (Barroso and Santa-Clara 2015). | **Maybe, later.** It reduces losses but earns nothing in a decline, and it changes the line size, which is frozen by the protocol. |
+| Short selling | Boehmer, Jones, Zhang (2008, *JF*): heavily shorted stocks return −1.16% over 20 sessions relative to lightly shorted ones. Asquith, Pathak, Ritter (2005): effect not significant when weighted by market capitalization. Kelley and Tetlock (2017, *RFS*): retail short sales predict declines, especially in small caps. | **No.** Spreads between two portfolios, on order data that we do not have in real time. These studies show who shorts well, not that a small account makes money by shorting. |
+| Well-known managers | Paul Tudor Jones exits any stock below its 200-day moving average (2014 interview); the SG CTA index returned +13.1% in 2008. Survivorship bias: we cite those for whom the decline worked out. | **Already done**: the bot goes to cash when the daily trend or the VIX deteriorates. |
 
 ## 7. Conclusion
 
-- **Les trois candidats sont rejetés** par le critère fixé avant le calcul :
-  aucun ne bat le hasard, sur aucune des deux périodes.
-- **Quand ces 8 titres baissent, rester en cash bat toutes les
-  alternatives testées**, ici et le 26/10 (ETF inverse). Les pertes récentes
-  du bot viennent d'achats sur des cassures qui échouent dans un marché
-  baissier. Ce n'est pas un manque de short.
-- **Le short n'est de toute façon pas praticable** : IBKR le refuse sous
-  2 000 EUR de NAV (compte paper à 1 879 EUR), et le compte réel prévu ne
-  l'atteindrait pas.
-- **Rien à changer dans le bot.** Le test du protocole continue tel quel.
-- **Pour après le verdict, pas avant** : une taille de ligne qui baisse
-  quand la volatilité monte (Barroso et Santa-Clara, Moreira et Muir) est la
-  seule idée de la littérature qui pourrait réduire les pertes de ce régime.
-  Elle demande sa propre étude, avec des règles figées à l'avance.
-- **Ne pas re-proposer** : short des 8 titres (cassure, VIX haut), achat de
-  la panique sur VIX ≥ 22, suivi de tendance sur un seul indice. Une variante
-  de seuil (VIX 25 ou 30, autre indicateur de survente) serait un réglage
-  après coup : le hasard, ces jours-là, gagne en 2023-2025 et perd en 2022,
-  c'est le régime qui décide.
+- **The three candidates are rejected** by the criterion set before the
+  calculation: none beats chance, on either of the two periods.
+- **When these 8 stocks fall, staying in cash beats all the
+  alternatives tested**, here and on 26 Oct (inverse ETF). The bot's recent
+  losses come from buys on breakouts that fail in a bear market. It is not
+  a lack of short selling.
+- **Short selling is not practicable anyway**: IBKR refuses it below
+  2,000 EUR of NAV (paper account at 1,879 EUR), and the planned real account
+  would not reach that level.
+- **Nothing to change in the bot.** The protocol test continues as is.
+- **For after the verdict, not before**: a line size that shrinks
+  when volatility rises (Barroso and Santa-Clara, Moreira and Muir) is the
+  only idea from the literature that could reduce the losses in this regime.
+  It needs its own study, with rules frozen in advance.
+- **Do not propose again**: short selling the 8 stocks (breakdown, high VIX),
+  buying the panic at VIX ≥ 22, trend following on a single index. A variant
+  of the threshold (VIX 25 or 30, another oversold indicator) would be
+  after-the-fact tuning: on those days, random entries win in 2023-2025 and
+  lose in 2022; the regime decides.
 
-## Reproduire
+## Reproduce
 
 ```
 .\.venv\Scripts\python.exe scripts\research_bear.py
 ```
 
-Le premier lancement télécharge les données Yahoo et les met en cache dans
-`scripts/.bear_cache.pkl` (ignoré par git). Supprimer ce fichier pour
-recharger.
+The first run downloads the Yahoo data and caches it in
+`scripts/.bear_cache.pkl` (ignored by git). Delete this file to
+reload.
 
-Les règles de la section 1 (lignes 1 à 88) n'ont pas bougé depuis leur
-écriture, le 13/11/2026 à 19h16 UTC, avant le premier calcul :
-`sed -n 1,88p docs/reports/recherche-marche-baissier-2026-11-13.md | sha256sum`
-donne `637b6352dd3c71ce1b49ca6c9604bf7adab1b9069af5b79f087d506e6a590d31`.
+The rules of section 1 (lines 1 to 88 of the French original) have not
+changed since they were written, on 13 Nov 2026 at 19:16 UTC, before the first
+calculation:
+`git show e596238:docs/reports/recherche-marche-baissier-2026-11-13.md | sed -n 1,88p | sha256sum`
+gives `637b6352dd3c71ce1b49ca6c9604bf7adab1b9069af5b79f087d506e6a590d31`.

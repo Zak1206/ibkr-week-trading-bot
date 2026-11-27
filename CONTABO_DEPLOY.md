@@ -1,39 +1,39 @@
-# Deploiement Contabo (VPS Windows) — Bot + IB Gateway
+# Contabo deployment (Windows VPS) — Bot + IB Gateway
 
-Objectif : bot + IB Gateway 24/7 sans ton PC.
+Goal: bot + IB Gateway 24/7 without your PC.
 
-## 1. Commander le VPS
+## 1. Order the VPS
 
 1. [contabo.com](https://contabo.com) → **VPS** → **Cloud VPS**
-2. Choisis **Windows Server** (pas Linux)
-3. Config minimale OK : **4 vCPU / 8 GB RAM** (ou le moins cher en Windows si dispo)
-4. Region : **EU** (proche de toi)
-5. Note l’**IP**, le **login admin** et le **mot de passe** (mail Contabo)
+2. Choose **Windows Server** (not Linux)
+3. Minimum config OK: **4 vCPU / 8 GB RAM** (or the cheapest Windows option if available)
+4. Region: **EU** (close to you)
+5. Write down the **IP**, the **admin login** and the **password** (Contabo email)
 
-## 2. Connexion (Bureau a distance)
+## 2. Connection (Remote Desktop)
 
-Sur ton PC Windows :
+On your Windows PC:
 
-1. `Win + R` → `mstsc` → Entree
-2. **Ordinateur** : IP du VPS
-3. Utilisateur : `Administrator` (ou celui fourni)
-4. Mot de passe Contabo
+1. `Win + R` → `mstsc` → Enter
+2. **Computer**: VPS IP
+3. User: `Administrator` (or the one provided)
+4. Contabo password
 
-Tu es sur un Windows distant (comme ton PC).
+You are now on a remote Windows machine (like your PC).
 
-## 3. Installer les outils
+## 3. Install the tools
 
-PowerShell **admin** sur le VPS :
+**Admin** PowerShell on the VPS:
 
 ```powershell
 # Python 3.12
 winget install Python.Python.3.12 --accept-package-agreements --accept-source-agreements
 
-# Git (optionnel, pour clone)
+# Git (optional, for clone)
 winget install Git.Git --accept-package-agreements --accept-source-agreements
 ```
 
-Ferme/rouvre PowerShell, puis :
+Close and reopen PowerShell, then:
 
 ```powershell
 cd C:\
@@ -41,14 +41,14 @@ mkdir Trading_Bot
 cd Trading_Bot
 ```
 
-**Copie le projet** depuis ton PC (OneDrive) :
-- Option A : `git clone` si repo GitHub prive
-- Option B : zip `Trading_Bot` sur ton PC → envoyer via RDP (copier-coller dans la session) ou Google Drive
-- Option C : `scp` depuis ton PC
+**Copy the project** from your PC (OneDrive):
+- Option A: `git clone` if private GitHub repo
+- Option B: zip `Trading_Bot` on your PC → send it via RDP (copy-paste into the session) or Google Drive
+- Option C: `scp` from your PC
 
-Fichiers **obligatoires** sur le VPS :
-- tout le dossier sauf `.venv` (on recree)
-- `.env` et `.env.ibkr_paper` (secrets)
+**Required** files on the VPS:
+- the whole folder except `.venv` (it is recreated)
+- `.env` and `.env.ibkr_paper` (secrets)
 - `installers\ibgateway-latest-standalone-windows-x64.exe`
 
 ```powershell
@@ -59,19 +59,19 @@ py -3.12 -m venv .venv
 
 ## 4. IB Gateway (paper)
 
-1. Installe : `installers\ibgateway-latest-standalone-windows-x64.exe`
-2. Lance **IB Gateway**
-3. Login : **IB API** + **Trading simule**
-4. **Configure → Settings → API** :
+1. Install: `installers\ibgateway-latest-standalone-windows-x64.exe`
+2. Launch **IB Gateway**
+3. Login: **IB API** + **Paper Trading**
+4. **Configure → Settings → API**:
    - Port **4002**
-   - Socket clients : ON
-   - Read-Only : OFF
-   - Trusted IP : `127.0.0.1`
-5. Laisse Gateway **connecte**
+   - Socket clients: ON
+   - Read-Only: OFF
+   - Trusted IP: `127.0.0.1`
+5. Leave Gateway **connected**
 
-## 5. Config bot
+## 5. Bot config
 
-Verifie `C:\Trading_Bot\.env.ibkr_paper` :
+Check `C:\Trading_Bot\.env.ibkr_paper`:
 
 ```env
 IBKR_ENABLED=1
@@ -82,26 +82,26 @@ IBKR_CLIENT_ID=7
 PREMARKET_PREP_ENABLED=0
 ```
 
-Test manuel :
+Manual test:
 
 ```powershell
 cd C:\Trading_Bot
 .\.venv\Scripts\python.exe main.py --env-file ".env.ibkr_paper" --no-portfolio-prompt
 ```
 
-Tu dois voir : `[IBKR] IBKR connecte (paper)...`
+You should see: `[IBKR] IBKR connecte (paper)...` (IBKR connected)
 
-## 6. Lancer au demarrage (24/7)
+## 6. Launch at startup (24/7)
 
-### A. IB Gateway au login Windows
+### A. IB Gateway at Windows login
 
-1. Raccourci IB Gateway → clic droit → **Copier**
-2. `Win + R` → `shell:startup` → coller le raccourci
-3. Gateway s’ouvre a chaque reboot (re-login IBKR manuel si session expire)
+1. IB Gateway shortcut → right-click → **Copy**
+2. `Win + R` → `shell:startup` → paste the shortcut
+3. Gateway opens at each reboot (manual IBKR re-login if the session expires)
 
-### B. Bot en tache planifiee
+### B. Bot as a scheduled task
 
-PowerShell admin :
+Admin PowerShell:
 
 ```powershell
 $action = New-ScheduledTaskAction -Execute "C:\Trading_Bot\.venv\Scripts\python.exe" -Argument "main.py --env-file .env.ibkr_paper --no-portfolio-prompt" -WorkingDirectory "C:\Trading_Bot"
@@ -110,35 +110,35 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
 Register-ScheduledTask -TaskName "TradingBot" -Action $action -Trigger $trigger -Settings $settings -User "SYSTEM" -RunLevel Highest
 ```
 
-**Ordre** : Gateway doit etre connecte **avant** le bot (delay 2 min au boot).
+**Order**: Gateway must be connected **before** the bot (2 min delay at boot).
 
-### C. Relance manuelle rapide
+### C. Quick manual relaunch
 
 ```powershell
 cd C:\Trading_Bot
 .\scripts\start_bot.ps1
 ```
 
-## 7. Securite VPS
+## 7. VPS security
 
-- Change le mot de passe admin apres 1ere connexion
-- **Pare-feu Windows** : pas besoin d’ouvrir le port 4002 vers Internet (bot + Gateway en local `127.0.0.1`)
-- Ne commite **jamais** `.env` sur GitHub
-- Sauvegarde : `positions.json`, `trades_journal.jsonl`, `.env`
+- Change the admin password after the 1st login
+- **Windows Firewall**: no need to open port 4002 to the Internet (bot + Gateway local on `127.0.0.1`)
+- **Never** commit `.env` to GitHub
+- Backup: `positions.json`, `trades_journal.jsonl`, `.env`
 
-## 8. Telegram depuis le VPS
+## 8. Telegram from the VPS
 
-Meme `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID` dans `.env` → `/status` et `/report` fonctionnent comme en local.
+Same `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `.env` → `/status` and `/report` work as they do locally.
 
-## Depannage
+## Troubleshooting
 
-| Probleme | Piste |
+| Problem | What to check |
 |----------|--------|
-| Bot ne connecte pas IBKR | Gateway ouvert ? Paper + port 4002 ? |
-| Gateway deconnecte apres reboot | Re-login IBKR ; envisager IB Key / session persistante |
-| Bot arrete | Gestionnaire des taches → TradingBot → Historique |
-| Marche ferme | Normal — scan reprend a l’open US |
+| Bot does not connect to IBKR | Gateway open? Paper + port 4002? |
+| Gateway disconnected after reboot | Re-login to IBKR; consider IB Key / persistent session |
+| Bot stopped | Task Manager → TradingBot → History |
+| Market closed | Normal — scanning resumes at the US open |
 
-## Cout
+## Cost
 
-~**8–12 €/mois** selon offre Windows Contabo (verifier prix actuel sur le site).
+~**€8–12/month** depending on the Contabo Windows offer (check the current price on the site).

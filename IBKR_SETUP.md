@@ -1,19 +1,19 @@
-# IBKR — execution automatique
+# IBKR — automatic execution
 
-Le bot peut envoyer des **ordres au marché** via **IB Gateway** ou **TWS** (API locale).
+The bot can send **market orders** through **IB Gateway** or **TWS** (local API).
 
-## Prérequis
+## Prerequisites
 
-1. Compte IBKR + **IB Gateway** (ou TWS) installé sur le même PC que le bot.
-2. API activée : *Configuration → API → Settings*  
-   - Cocher **Enable ActiveX and Socket Clients**  
-   - Port socket = celui du `.env` (paper **4002**, live **4001**)
-3. Mode **Paper Trading** pour les tests.
-4. Login Gateway paper : ton identifiant IBKR paper (non stocké dans le dépôt).
+1. IBKR account + **IB Gateway** (or TWS) installed on the same PC as the bot.
+2. API enabled: *Configuration → API → Settings*  
+   - Tick **Enable ActiveX and Socket Clients**  
+   - Socket port = the one in `.env` (paper **4002**, live **4001**)
+3. **Paper Trading** mode for tests.
+4. Gateway paper login: your IBKR paper username (not stored in the repo).
 
-## Activer l’auto
+## Enable auto execution
 
-Dans `.env` (ou au lancement) :
+In `.env` (or at launch):
 
 ```env
 IBKR_ENABLED=1
@@ -23,47 +23,47 @@ IBKR_PORT=4002
 IBKR_CLIENT_ID=8
 ```
 
-**Anti-interference (obligatoire)**
+**Anti-interference (required)**
 
-Dans IB Gateway → *Configure → Settings → API* :
-1. **Master API client ID** = `8` (même valeur que `IBKR_CLIENT_ID`)
-2. Un seul bot connecté — ferme les autres scripts / onglets Client 10, 30, etc.
-3. Le bot tague ses ordres (`IBKR_ORDER_REF=TradingBot`) et annule les ventes étrangères (`IBKR_GUARD_FOREIGN_ORDERS=1`)
+In IB Gateway → *Configure → Settings → API*:
+1. **Master API client ID** = `8` (same value as `IBKR_CLIENT_ID`)
+2. Only one bot connected — close the other scripts / Client 10, 30, etc. tabs
+3. The bot tags its orders (`IBKR_ORDER_REF=TradingBot`) and cancels foreign sell orders (`IBKR_GUARD_FOREIGN_ORDERS=1`)
 
-Sans Master client ID, un autre `clientId` peut vendre tes positions (ex. COIN liquidé par client 10).
+Without a Master client ID, another `clientId` can sell your positions (e.g. COIN liquidated by client 10).
 
-Ou profil dédié :
+Or a dedicated profile:
 
 ```powershell
 .\.venv\Scripts\python.exe main.py --env-file ".env.ibkr_paper" --no-portfolio-prompt
 ```
 
-## Comportement
+## Behavior
 
 | Signal | Action |
 |--------|--------|
-| ACHETER (cycle LLM) | Achat marché USD → position confirmée auto |
-| VENDRE | Vente totale de la ligne IBKR |
-| Stop loss / Take profit | Vente auto quand le prix touche le niveau |
-| FLASH achat / vente pic | Idem si filtres OK |
+| ACHETER (buy, LLM cycle) | USD market buy → position confirmed automatically |
+| VENDRE (sell) | Sale of the whole IBKR line |
+| Stop loss / Take profit | Automatic sale when the price hits the level |
+| FLASH buy / peak sell | Same, if filters OK |
 
-- **Garde-fous inchangés** (confiance, MACD, RR, drawdown journalier, etc.).
-- **Sizing intelligent** : pas de plafond fixe par défaut (`IBKR_MAX_NOTIONAL_USD=0`). Le montant vient du moteur dynamique (budget ~1000 USD, max 2 lignes, ATR, confiance, cash restant).
-- **SL / TP** : après chaque achat, le bot pose un **stop** et un **take profit** chez IBKR (`IBKR_PLACE_SL_TP=1`, ordres GTC en OCA). Si invalide, repli sur alertes locales.
-- Si l’ordre IBKR échoue et `IBKR_AUTO_FALLBACK_MANUAL=1` : retour au mode `/confirm_buy` / `/confirm_sell`.
-- `IBKR_MAX_NOTIONAL_USD` : optionnel uniquement si tu veux un plafond manuel (> 0).
-- `IBKR_REQUIRE_MARKET_OPEN=1` : pas d’ordre hors séance US.
+- **Safeguards unchanged** (confidence, MACD, RR, daily drawdown, etc.).
+- **Smart sizing**: no fixed cap by default (`IBKR_MAX_NOTIONAL_USD=0`). The amount comes from the dynamic engine (budget ~1,000 USD, max 2 lines, ATR, confidence, remaining cash).
+- **SL / TP**: after each buy, the bot places a **stop** and a **take profit** at IBKR (`IBKR_PLACE_SL_TP=1`, GTC orders in an OCA group). If invalid, it falls back to local alerts.
+- If the IBKR order fails and `IBKR_AUTO_FALLBACK_MANUAL=1`: back to `/confirm_buy` / `/confirm_sell` mode.
+- `IBKR_MAX_NOTIONAL_USD`: optional, only if you want a manual cap (> 0).
+- `IBKR_REQUIRE_MARKET_OPEN=1`: no order outside the US session.
 
-## Sécurité
+## Security
 
-- Commence en **paper** (`IBKR_PORT=4002`).
-- Ne passe en live (`4001`) qu’après validation.
-- Garde Telegram : chaque fill envoie un message *ACHAT/VENTE AUTO IBKR*.
+- Start in **paper** (`IBKR_PORT=4002`).
+- Only switch to live (`4001`) after validation.
+- Keep Telegram: each fill sends an *ACHAT/VENTE AUTO IBKR* message (automatic IBKR buy/sell).
 
-## Dépannage
+## Troubleshooting
 
-| Problème | Piste |
+| Problem | What to check |
 |----------|--------|
-| Connexion refusée | Gateway ouvert ? Bon port ? `clientId` unique ? |
-| Ordre non rempli | Marché fermé ? Liquidité ? Augmenter `IBKR_FILL_TIMEOUT_SEC` |
-| Quantité 0 | `notional` trop petit vs prix de l’action |
+| Connection refused | Gateway open? Right port? Unique `clientId`? |
+| Order not filled | Market closed? Liquidity? Increase `IBKR_FILL_TIMEOUT_SEC` |
+| Quantity 0 | `notional` too small vs the share price |

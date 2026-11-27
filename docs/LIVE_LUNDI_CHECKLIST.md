@@ -1,86 +1,88 @@
-# Checklist — passage LIVE lundi
+# Checklist — going LIVE on Monday
 
-> Paper cloture (+102 $, 63 trades, 62 % WR). Config live prete dans `.env.ibkr_live`.
+> Translated from French on 27 Nov 2026. Written in June-July 2026 for an earlier configuration; kept as a record.
+
+> Paper closed (+$102, 63 trades, 62% WR, as of 25 Jun 2026; the whole V2 phase, to 13 Aug, ended at 78 trades and +$151.95, see the README). Live config ready in `.env.ibkr_live`.
 
 ---
 
-## Dimanche soir (ou lundi avant 9h30 NY)
+## Sunday evening (or Monday before 9:30 NY)
 
-### 1. Archiver le paper
+### 1. Archive the paper
 ```powershell
 cd "C:\Trading_Bot"
 .\scripts\archive_paper_ibkr.ps1
 ```
-→ Copie journal/positions dans `archive/ibkr_paper_2026-05-23_2026-06-25/`
+→ Copies journal/positions into `archive/ibkr_paper_2026-05-23_2026-06-25/`
 
-### 2. IB Gateway — basculer en LIVE
-- Fermer la session **paper** si ouverte
-- Ouvrir IB Gateway en mode **Live** (pas Paper Trading)
-- API : port **4001**, trusted IP `127.0.0.1`
-- Verifier connexion API verte, **Client ID libre** (live = `9` dans `.env.ibkr_live`)
+### 2. IB Gateway — switch to LIVE
+- Close the **paper** session if it is open
+- Open IB Gateway in **Live** mode (not Paper Trading)
+- API: port **4001**, trusted IP `127.0.0.1`
+- Check that the API connection is green, **Client ID free** (live = `9` in `.env.ibkr_live`)
 
-### 3. Compte & capital
-- [ ] Compte live IBKR actif, fonds disponibles (~1 000 $ prévus)
-- [ ] Pas de positions orphelines non voulues chez IBKR
-- [ ] `IBKR_ACCOUNT=` vide OK si un seul compte live dans Gateway
+### 3. Account & capital
+- [ ] Live IBKR account active, funds available (~$1,000 planned)
+- [ ] No unwanted orphan positions at IBKR
+- [ ] `IBKR_ACCOUNT=` left empty is OK if there is only one live account in the Gateway
 
 ---
 
-## Lundi matin (avant ouverture US 9h30 NY / 15h30 Paris)
+## Monday morning (before the US open, 9:30 NY / 15:30 Paris)
 
-### 4. Premier lancement live
+### 4. First live launch
 ```powershell
 .\scripts\start_bot_live.ps1
 ```
-→ Demande confirmation `oui` (sécurité anti-clic)
+→ Asks for the confirmation `oui` ("yes"), a safeguard against accidental clicks
 
-**Première fois uniquement** (journal live vide) :
+**First time only** (empty live journal):
 ```powershell
 .\.venv\Scripts\python.exe main.py --env-file ".env.ibkr_live" --reset-positions --no-portfolio-prompt
 ```
 
-### 5. Verifications (5 min)
-- [ ] Log : `IBKR connecte (live)` — port **4001**, pas 4002
-- [ ] Telegram : message démarrage mode IBKR AUTO
-- [ ] Cockpit : http://127.0.0.1:8765 — budget 1 000 $, 0 position
-- [ ] Aucune instance paper qui tourne en parallèle (sinon Client ID / prix cassés)
+### 5. Checks (5 min)
+- [ ] Log: `IBKR connecte (live)` ("IBKR connected") — port **4001**, not 4002
+- [ ] Telegram: startup message, IBKR AUTO mode
+- [ ] Cockpit: http://127.0.0.1:8765 — budget $1,000, 0 positions
+- [ ] No paper instance running in parallel (otherwise Client ID / prices break)
 
-### 6. Pendant la séance
-- Telegram à chaque clôture TP/SL
-- Ne pas changer la config la semaine 1
-- En cas de doute : arrêter le bot, pas de vente manuelle sauf urgence
+### 6. During the session
+- Telegram on every TP/SL close
+- Do not change the config in week 1
+- When in doubt: stop the bot, no manual selling except in an emergency
 
 ---
 
-## Fichiers live (séparés du paper)
+## Live files (separate from paper)
 
-| Fichier | Rôle |
+| File | Role |
 |---------|------|
-| `.env.ibkr_live` | Config live |
-| `trades_journal_live.jsonl` | Journal live |
-| `positions_live.json` | Positions live |
-| `scripts/start_bot_live.ps1` | Lancement |
+| `.env.ibkr_live` | Live config |
+| `trades_journal_live.jsonl` | Live journal |
+| `positions_live.json` | Live positions |
+| `scripts/start_bot_live.ps1` | Launch |
 
 ---
 
-## Semaine 1 — règles
+## Week 1 — rules
 
-- Même stratégie que paper (sniper, SL -2 % / TP +4 %, 5 slots)
-- Capital : **1 000 $** — perte max acceptable = budget labo entier
-- Pas de 6ᵉ slot, pas de changement TP cette semaine
-- Noter chaque écart paper vs live (slippage, refus ordre) dans un fichier perso
+- Same strategy as paper (sniper, SL -2% / TP +4%, 5 slots)
+- Capital: **$1,000** — maximum acceptable loss = the whole lab budget
+- No 6th slot, no TP change this week
+- Record every paper vs live difference (slippage, order rejection) in a personal file
 
 ---
 
-## En cas de problème
+## If something goes wrong
 
-| Problème | Action |
+| Problem | Action |
 |----------|--------|
-| Port 4002 au lieu de 4001 | Gateway encore en paper → rebasculer live |
-| Client ID déjà utilisé | Tuer l'autre `python main.py`, redémarrer Gateway |
-| Prix IBKR indisponible | Normal si routing pas prêt — Yahoo prend le relais (config live) |
-| Ordre PreSubmitted sans fill | Marché fermé ou Gateway pas routé — attendre l'open |
+| Port 4002 instead of 4001 | Gateway still in paper → switch back to live |
+| Client ID already in use | Kill the other `python main.py`, restart the Gateway |
+| IBKR price unavailable | Normal if routing is not ready — Yahoo takes over (live config) |
+| PreSubmitted order with no fill | Market closed or Gateway not routed — wait for the open |
 
 ---
 
-*Post LinkedIn V2 publié. Post V3 = jour du live ou après 1 semaine avec chiffres réels.*
+*LinkedIn post V2 published. Post V3 = on the day of going live or after 1 week with real figures.*

@@ -11,5 +11,5 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 ENV PYTHONUNBUFFERED=1 \
     PYTHONIOENCODING=utf-8
 
-# Le code et l'etat (positions.json, journal) viennent du volume /app, pas de l'image.
+# The code and the state (positions.json, journal) come from the /app volume, not from the image.
 CMD ["sh", "/app/deploy/oracle/entrypoint.sh"]

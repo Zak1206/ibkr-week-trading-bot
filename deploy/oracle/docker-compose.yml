@@ -1,6 +1,6 @@
-# Bot + IB Gateway (paper) sur une VM Oracle Cloud Always Free (Ampere A1, arm64).
-# Lancer depuis ce dossier : docker compose up -d --build
-# Secrets Gateway : deploy/oracle/.env (copie de gateway.env.example, gitignore).
+# Bot + IB Gateway (paper) on an Oracle Cloud Always Free VM (Ampere A1, arm64).
+# Run from this folder: docker compose up -d --build
+# Gateway secrets: deploy/oracle/.env (copy of gateway.env.example, gitignored).
 
 services:
   ib-gateway:
@@ -23,8 +23,8 @@ services:
     volumes:
       - gateway_settings:/home/ibgateway/tws_settings
     ports:
-      # Bot et Gateway partagent le meme reseau : seuls le cockpit et VNC sortent,
-      # et uniquement sur le loopback de la VM (acces par tunnel SSH).
+      # Bot and Gateway share the same network: only the cockpit and VNC are exposed,
+      # and only on the VM loopback (access through an SSH tunnel).
       - "127.0.0.1:8765:8765"
       - "127.0.0.1:5900:5900"
 
@@ -33,8 +33,8 @@ services:
       context: ../..
       dockerfile: deploy/oracle/Dockerfile.bot
     restart: unless-stopped
-    # Arret propre: le bot finit l'ordre en cours avant de quitter (achat jusqu'a ~4 min
-    # avec MIDPRICE, attente du fill et retry). Au-dela, Docker le tue.
+    # Clean stop: the bot finishes the current order before quitting (a buy takes up to ~4 min
+    # with MIDPRICE, fill wait and retry). Beyond that, Docker kills it.
     stop_grace_period: 300s
     network_mode: "service:ib-gateway"
     depends_on:

@@ -1,9 +1,9 @@
-# --- Secrets & profils env (NE JAMAIS COMMITTER) ---
+# --- Secrets and env profiles (NEVER COMMIT) ---
 .env
 .env.*
 *.env
 
-# --- Etat runtime du bot (source de verite locale, pas du code) ---
+# --- Bot runtime state (local source of truth, not code) ---
 positions*.json
 trades_journal*.jsonl
 cockpit_live*.json
@@ -20,18 +20,19 @@ __pycache__/
 .venv/
 venv/
 
-# --- Gros binaires / installeurs ---
+# --- Large binaries / installers ---
 installers/
 
-# --- Archives de campagnes (contiennent env snapshots + journaux) ---
+# --- Campaign archives (contain env snapshots + journals) ---
 archive/
 
-# --- Notes internes (identifiants de compte, contexte de l'assistant) ---
+# --- Internal notes (account IDs, assistant context, private drafts) ---
 CLAUDE.md
 CONTEXT_ARCHIVE.md
 docs/projet-bot-resume.md
+PARCOURS_PRIVE.md
 
-# --- Outils locaux ---
+# --- Local tools ---
 .claude/
 .cursor/
 .omc/
@@ -40,7 +41,7 @@ docs/projet-bot-resume.md
 *.log
 deploy/oracle/.gateway_watch.state
 
-# --- Caches et sorties de recherche (donnees Yahoo / FINRA: non redistribuables, volumineuses) ---
+# --- Research caches and outputs (Yahoo / FINRA data: not redistributable, large) ---
 *.pkl
 scripts/*.csv
 scripts/research_earnings_dates.json
