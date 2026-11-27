@@ -13,6 +13,12 @@
 # Si IBKR ne repond plus au bot deux cycles de suite alors que le port 4002
 # reste ouvert (26/10 : Gateway bloquee 8 h sur "Unrecognized Username or
 # Password" apres le reset des serveurs IBKR), on relance la Gateway.
+# Relance de nuit (23h45-23h59) : le jeton du redemarrage automatique d'IBC
+# est refuse environ 2 nuits par semaine ("Unrecognized Username or Password"
+# des 23h45:08 ; 15 nuits sur 43 du 13/10 au 26/11) et la relance repare en
+# ~12 s. Pas d'alerte Telegram si elle reussit (Gateway ouverte et bot
+# reconnecte a IBKR) ; alerte si elle echoue. Les autres relances alertent
+# toujours.
 set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -64,6 +70,27 @@ ibkr_unresponsive() {
         END { exit !(s >= 2) }'
 }
 
+# Le bot ecrit "IBKR connecte" a chaque connexion. $1 = debut de la relance
+# (secondes Unix). Au plus 60 s d'attente.
+bot_reconnected() {
+    j=0
+    while [ "$j" -lt 6 ]; do
+        if docker logs --since "$1" oracle-bot-1 2>&1 | grep -q "IBKR connecte"; then
+            return 0
+        fi
+        j=$((j + 1))
+        sleep 10
+    done
+    return 1
+}
+
+# Fenetre du redemarrage automatique d'IBC (AUTO_RESTART_TIME 11:45 PM, heure
+# de Paris comme l'hote).
+nightly_window() {
+    hm=$(date +%H%M)
+    [ "$hm" -ge 2345 ] && [ "$hm" -le 2359 ]
+}
+
 env_val() {
     grep -h "^$1=" "$ROOT/.env" "$ROOT/.env.ibkr_paper" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\r\"'"
 }
@@ -92,6 +119,7 @@ EOF
 
 # Relance la Gateway (login avec le mot de passe), puis le bot. Au plus 2 fois
 # par heure ; ensuite une seule alerte, puis on attend l'heure suivante.
+# $2 = "nuit" : pas d'alerte si la relance reussit.
 relaunch_gateway() {
     if [ $((now - WINDOW_START)) -gt 3600 ]; then
         RESTARTS=0
@@ -128,12 +156,30 @@ relaunch_gateway() {
     done
 
     docker compose start bot >> "$LOG" 2>&1 || true
+    ok=0
     if port_up; then
         echo "$(date '+%F %T') API 4002 de nouveau ouverte" >> "$LOG"
+        # L'attente du bot prolonge la relance : on repousse la garde de 300 s.
+        LAST_RESTART=$(date +%s)
+        write_state
+        if bot_reconnected "$now"; then
+            echo "$(date '+%F %T') bot reconnecte a IBKR" >> "$LOG"
+            ok=1
+        else
+            echo "$(date '+%F %T') bot pas reconnecte a IBKR apres 60 s" >> "$LOG"
+        fi
     else
         echo "$(date '+%F %T') API 4002 toujours fermee apres relance" >> "$LOG"
     fi
-    alert "Gateway IBKR relancee ($(date '+%d/%m %H:%M')): $1. Verifier que le bot se reconnecte."
+    if [ "$ok" -eq 1 ] && [ "${2:-}" = "nuit" ]; then
+        echo "$(date '+%F %T') relance de nuit reussie, pas d'alerte Telegram" >> "$LOG"
+        return 0
+    fi
+    if [ "$ok" -eq 1 ]; then
+        alert "Gateway IBKR relancee ($(date '+%d/%m %H:%M')): $1. Bot reconnecte a IBKR."
+    else
+        alert "Gateway IBKR relancee ($(date '+%d/%m %H:%M')): $1. ECHEC: Gateway ou bot pas revenus, verifier a la main."
+    fi
 }
 
 if port_up; then
@@ -166,5 +212,9 @@ if [ "$FAILS" -lt 3 ]; then
     exit 0
 fi
 
-relaunch_gateway "port 4002 ferme depuis 3 min"
+if nightly_window; then
+    relaunch_gateway "port 4002 ferme depuis 3 min (redemarrage de 23h45 bloque)" nuit
+else
+    relaunch_gateway "port 4002 ferme depuis 3 min"
+fi
 write_state
